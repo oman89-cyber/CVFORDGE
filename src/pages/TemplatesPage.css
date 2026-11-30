@@ -1,0 +1,456 @@
+/* ==========================================================================
+   CVForge Template Gallery Styles
+   Real CV Miniature Previews, Full-Size Modals, and Filtering
+   ========================================================================== */
+
+.cv-templates-page {
+  padding-bottom: 80px;
+}
+
+.cv-templates-header {
+  padding: 56px 0 36px;
+  background-color: var(--ivory, #F8F5EC);
+  border-bottom: 1px solid var(--mist-grey, #DCE5E2);
+  text-align: center;
+}
+
+.cv-templates-header .container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 800px;
+}
+
+.cv-templates-title {
+  color: var(--navy, #142B3B);
+  margin: 0;
+}
+
+.cv-templates-subtitle {
+  font-size: 1.125rem;
+  color: var(--slate-teal, #526B70);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* Filter Bar */
+.cv-filter-bar {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.cv-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cv-filter-tab {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  color: var(--slate-teal, #526B70);
+  background-color: var(--white, #FFFFFF);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.cv-filter-tab:hover {
+  background-color: var(--sage, #E8F1ED);
+  color: var(--navy, #142B3B);
+  border-color: var(--teal, #147D78);
+}
+
+.cv-filter-tab--active {
+  background-color: var(--teal, #147D78);
+  color: var(--white, #FFFFFF);
+  border-color: var(--teal, #147D78);
+}
+
+.cv-search-box {
+  flex: 1;
+  min-width: 240px;
+  max-width: 320px;
+}
+
+.cv-search-input {
+  width: 100%;
+  padding: 9px 14px;
+  font-size: 0.875rem;
+  font-family: var(--font-sans);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-md);
+  background-color: var(--white, #FFFFFF);
+  color: var(--navy, #142B3B);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast);
+}
+
+.cv-search-input:focus {
+  border-color: var(--teal, #147D78);
+  box-shadow: 0 0 0 3px var(--teal-ring, rgba(20, 125, 120, 0.28));
+}
+
+/* Templates Grid */
+.cv-templates-grid-section {
+  padding-top: 44px;
+}
+
+.cv-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 32px;
+  margin-bottom: 56px;
+}
+
+.cv-tpl-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-lg);
+  background-color: var(--white, #FFFFFF);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  position: relative;
+}
+
+.cv-tpl-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl);
+  border-color: var(--teal, #147D78);
+}
+
+.cv-tpl-card:focus-within {
+  outline: 2px solid var(--teal, #147D78);
+  outline-offset: 2px;
+}
+
+/* Real CV Miniature Preview */
+.cv-tpl-card__preview {
+  background-color: var(--ivory, #F8F5EC);
+  position: relative;
+  height: 270px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--mist-grey, #DCE5E2);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.cv-tpl-real-miniature {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  background-color: var(--ivory, #F8F5EC);
+}
+
+.cv-tpl-real-miniature__scale {
+  width: 800px;
+  transform: scale(0.35);
+  transform-origin: top center;
+  user-select: none;
+  box-shadow: 0 4px 16px rgba(20, 43, 59, 0.08);
+}
+
+.cv-tpl-card__badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.cv-tpl-badge-pages {
+  font-size: 0.71875rem;
+  font-weight: 600;
+  color: var(--navy, #142B3B);
+  background-color: var(--sage, #E8F1ED);
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  backdrop-filter: blur(4px);
+}
+
+/* Card Hover Quick Preview Overlay */
+.cv-tpl-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 43, 59, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 10;
+}
+
+.cv-tpl-card:hover .cv-tpl-card__overlay,
+.cv-tpl-card:focus-within .cv-tpl-card__overlay {
+  opacity: 1;
+}
+
+.cv-tpl-overlay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background-color: var(--white, #FFFFFF);
+  color: var(--navy, #142B3B);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: all var(--transition-fast);
+}
+
+.cv-tpl-overlay-btn:hover {
+  background-color: var(--teal, #147D78);
+  color: var(--white, #FFFFFF);
+  border-color: var(--teal, #147D78);
+  transform: scale(1.04);
+}
+
+/* Card Content */
+.cv-tpl-card__content {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 16px;
+}
+
+.cv-tpl-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cv-tpl-category {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--teal, #147D78);
+}
+
+.cv-tpl-family-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cv-tpl-card__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--navy, #142B3B);
+  margin: 0 0 6px 0;
+}
+
+.cv-tpl-card__desc {
+  font-size: 0.8125rem;
+  color: var(--slate-teal, #526B70);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.cv-tpl-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Empty State */
+.cv-empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  background-color: var(--ivory, #F8F5EC);
+  border: 1px dashed var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-lg);
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.cv-empty-state h3 {
+  font-size: 1.125rem;
+  color: var(--navy, #142B3B);
+  margin: 0 0 8px 0;
+}
+
+.cv-empty-state p {
+  font-size: 0.875rem;
+  color: var(--slate-teal, #526B70);
+  margin: 0 0 16px 0;
+}
+
+/* Import Callout */
+.cv-templates-import-banner {
+  background: linear-gradient(135deg, var(--ivory, #F8F5EC) 0%, var(--sage, #E8F1ED) 100%);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-lg);
+  padding: 32px 36px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cv-import-banner__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--navy, #142B3B);
+  margin: 0 0 6px 0;
+}
+
+.cv-import-banner__desc {
+  font-size: 0.875rem;
+  color: var(--slate-teal, #526B70);
+  margin: 0;
+  max-width: 600px;
+}
+
+/* ==========================================================================
+   Full-Size Template Preview Modal Dialog
+   ========================================================================== */
+.cv-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(20, 43, 59, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.cv-modal-window {
+  background-color: var(--white, #FFFFFF);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 25px 50px -12px rgba(20, 43, 59, 0.25);
+  width: 100%;
+  max-width: 960px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: cvModalFadeIn 0.2s ease-out;
+}
+
+@keyframes cvModalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cv-modal-header {
+  padding: 16px 24px;
+  background-color: var(--white, #FFFFFF);
+  border-bottom: 1px solid var(--mist-grey, #DCE5E2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.cv-modal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--navy, #142B3B);
+  margin: 0;
+}
+
+.cv-modal-subtitle {
+  font-size: 0.8125rem;
+  color: var(--slate-teal, #526B70);
+}
+
+.cv-modal-close-btn {
+  background: transparent;
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  color: var(--slate-teal, #526B70);
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.cv-modal-close-btn:hover {
+  background-color: var(--ivory, #F8F5EC);
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.cv-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  background-color: var(--ivory, #F8F5EC);
+  padding: 40px 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.cv-modal-cv-container {
+  width: 100%;
+  max-width: 800px;
+  box-shadow: 0 10px 25px -5px rgba(20, 43, 59, 0.1);
+}
+
+.cv-modal-footer {
+  padding: 14px 24px;
+  background-color: var(--white, #FFFFFF);
+  border-top: 1px solid var(--mist-grey, #DCE5E2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .cv-templates-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-templates-import-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

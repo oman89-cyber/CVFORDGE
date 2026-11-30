@@ -1,0 +1,142 @@
+.cv-footer {
+  background-color: var(--ivory, #F8F5EC);
+  border-top: 1px solid var(--mist-grey, #DCE5E2);
+  margin-top: auto;
+  padding-top: 56px;
+  padding-bottom: 32px;
+}
+
+.cv-footer__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 48px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--mist-grey, #DCE5E2);
+}
+
+.cv-footer__brand-col {
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cv-footer__tagline {
+  font-size: 0.9375rem;
+  color: var(--slate-teal, #526B70);
+  line-height: 1.6;
+}
+
+.cv-footer__privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--navy, #142B3B);
+  background-color: var(--white, #FFFFFF);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  width: fit-content;
+}
+
+.cv-footer__privacy-badge svg {
+  color: var(--teal, #147D78);
+}
+
+.cv-footer__nav-grid {
+  display: flex;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.cv-footer__col {
+  min-width: 160px;
+}
+
+.cv-footer__heading {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--navy, #142B3B);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 16px;
+}
+
+.cv-footer__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cv-footer__list a {
+  font-size: 0.875rem;
+  color: var(--slate-teal, #526B70);
+  transition: color var(--transition-fast);
+}
+
+.cv-footer__list a:hover {
+  color: var(--teal, #147D78);
+}
+
+.cv-footer__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 28px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cv-footer__copyright {
+  font-size: 0.875rem;
+  color: var(--slate-teal, #526B70);
+}
+
+.cv-footer__highlights {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: var(--slate-teal, #526B70);
+}
+
+.cv-footer__highlights span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cv-footer__highlights svg {
+  color: var(--teal, #147D78);
+}
+
+.cv-footer__separator {
+  color: var(--mist-grey, #DCE5E2);
+}
+
+@media (max-width: 900px) {
+  .cv-footer__top {
+    flex-direction: column;
+    gap: 36px;
+  }
+
+  .cv-footer__nav-grid {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cv-footer__nav-grid {
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .cv-footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}

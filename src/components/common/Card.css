@@ -1,0 +1,50 @@
+.cv-card {
+  background-color: var(--white, #FFFFFF);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+  border-radius: var(--radius-lg);
+  position: relative;
+  transition: all var(--transition-normal);
+}
+
+.cv-card--default {
+  box-shadow: var(--shadow-sm);
+}
+
+.cv-card--flat {
+  background-color: var(--ivory, #F8F5EC);
+  border-color: var(--border-light, #DCE5E2);
+}
+
+.cv-card--interactive {
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+}
+
+.cv-card--interactive:hover {
+  border-color: var(--teal, #147D78);
+  background-color: var(--sage, #E8F1ED);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.cv-card--selected {
+  background-color: var(--sage, #E8F1ED);
+  border-color: var(--teal, #147D78);
+  box-shadow: var(--shadow-sm);
+}
+
+.cv-card--p-none {
+  padding: 0;
+}
+
+.cv-card--p-sm {
+  padding: 16px;
+}
+
+.cv-card--p-md {
+  padding: 24px;
+}
+
+.cv-card--p-lg {
+  padding: 32px;
+}

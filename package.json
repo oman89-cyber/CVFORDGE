@@ -1,0 +1,49 @@
+{
+  "name": "cv-maker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-stage2b-suite.ts",
+    "test:stage3d": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-stage3d-docx.ts",
+    "test:stage3b": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-stage3b-suite.ts",
+    "test:stage2c": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-stage2c-suite.ts",
+    "test:stage2a": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-pdf-extraction.ts",
+    "preview": "vite preview",
+    "test:import": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-import-fidelity.ts"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tiptap/extension-color": "^3.32.0",
+    "@tiptap/extension-font-family": "^3.32.0",
+    "@tiptap/extension-text-align": "^3.32.0",
+    "@tiptap/extension-text-style": "^3.32.0",
+    "@tiptap/extension-underline": "^3.32.0",
+    "@tiptap/pm": "^3.32.0",
+    "@tiptap/react": "^3.32.0",
+    "@tiptap/starter-kit": "^3.32.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.4.299",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.4",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "eslint": "^10.13.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.71.2",
+    "vite": "^8.3.4"
+  }
+}

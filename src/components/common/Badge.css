@@ -1,0 +1,57 @@
+.cv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  width: fit-content;
+}
+
+.cv-badge--sm {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+}
+
+.cv-badge--md {
+  font-size: 0.8125rem;
+  padding: 6px 14px;
+}
+
+.cv-badge--accent {
+  background-color: var(--sage, #E8F1ED);
+  color: var(--teal, #147D78);
+  border: 1px solid var(--mist-grey, #DCE5E2);
+}
+
+.cv-badge--neutral {
+  background-color: var(--ivory, #F8F5EC);
+  color: var(--slate-teal, #526B70);
+  border: 1px solid var(--border-light, #DCE5E2);
+}
+
+.cv-badge--gold {
+  background-color: var(--gold-light, #fbf7ec);
+  color: #7d611c;
+  border: 1px solid var(--gold-border, #e9d9b0);
+}
+
+.cv-badge--coral {
+  background-color: var(--coral-light, #fdf2f0);
+  color: #a84232;
+  border: 1px solid var(--coral-border, #f6c5bc);
+}
+
+.cv-badge--success {
+  background-color: #eaf6f0;
+  color: #0b6b47;
+  border: 1px solid #b3e3cb;
+}
+
+.cv-badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
