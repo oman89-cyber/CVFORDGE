@@ -200,8 +200,12 @@ export async function extractWithGeminiAI(
     return runLocalFallback(files, 'User selected Local Deterministic Engine.', onProgress, fileCategories);
   }
 
-  const backendUrl = options.endpointUrl || import.meta.env?.VITE_GEMINI_ENDPOINT_URL ||
-    (import.meta.env?.DEV ? 'http://127.0.0.1:5001/demo-cvforge-local/us-central1/extractCVMultimodal' : '');
+  const runtimeDefaultUrl = import.meta.env?.DEV
+    ? 'http://127.0.0.1:5001/demo-cvforge-local/us-central1/extractCVMultimodal'
+    : typeof window !== 'undefined'
+      ? '/api/extractCVMultimodal'
+      : '';
+  const backendUrl = options.endpointUrl || import.meta.env?.VITE_GEMINI_ENDPOINT_URL || runtimeDefaultUrl;
 
   let localMulti: Awaited<ReturnType<typeof parseMultipleFiles>> | null = null;
   let targetIndices = files.map((_, idx) => idx);
@@ -392,6 +396,11 @@ ${trimmed}
       }
 
       throw new Error(`AI Gateway Error: ${errMsg}`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('AI backend endpoint is unavailable on this host (received non-JSON response). Using in-browser engine.');
     }
 
     const resJson = (await response.json()) as {

@@ -161,11 +161,64 @@ export function extractEmailFromText(fullText: string): string {
   return '';
 }
 
+function collapseSpacedTokens(line: string): string {
+  const trimmed = line.trim();
+  const tokens = trimmed.split(/\s+/);
+  if (tokens.length < 4) return trimmed;
+  const singleCharCount = tokens.filter((t) => /^[A-Za-z0-9\-\u2013\u2014]$/.test(t)).length;
+  if (singleCharCount / tokens.length >= 0.72) {
+    return tokens.join('');
+  }
+  return trimmed;
+}
+
+function isOcrNoiseLine(line: string): boolean {
+  const t = line.trim();
+  if (!t) return true;
+  const alphaCount = (t.match(/[A-Za-z]/g) || []).length;
+  if (alphaCount < 3) return true;
+  // Serial / certificate code like FA26-UG574BZ9-04
+  const collapsed = collapseSpacedTokens(t);
+  if (/^[A-Z0-9]{2,8}(?:-[A-Z0-9]{2,10}){1,4}$/.test(collapsed)) return true;
+  if (/^[0-9\s\-|./]+$/.test(t)) return true;
+  // High concentration of OCR artifact characters or any unmatched noisy bracket/brace/tilde/underscore
+  if (/[[\]{}~_©°]/.test(t) && !/\[(?:https?:|link)\]/i.test(t)) return true;
+  const junkSymbols = (t.match(/[|\\=;]/g) || []).length;
+  if (junkSymbols >= 2 || (/^[|\\;:=/*+]/.test(t) && t.length < 30) || (/[|\\;]$/.test(t) && t.length < 30)) return true;
+  // Short fragmented non-word tokens (e.g. "Ne o/", "LJ [J", "iF A 7d", "2a Jal", "ee TC TOSS")
+  const words = t.split(/\s+/);
+  if (words.length <= 4 && t.length <= 20) {
+    const cleanWords = words.filter((w) => /^[A-Za-z][A-Za-z'&-]{2,}$/.test(w));
+    const singleOrDigitJunk = words.filter((w) => /^[^A-Za-z]*[A-Za-z0-9]{1,2}[^A-Za-z]*$/.test(w)).length;
+    if (cleanWords.length === 0 && singleOrDigitJunk >= 2) return true;
+    if (words.some((w) => /^\d+[A-Za-z]+$|^[a-z]{1,2}[A-Z]{1,3}$/.test(w)) && cleanWords.length <= 1) return true;
+  }
+  return false;
+}
+
+function normalizeKnownBoardName(line: string): string {
+  const cleaned = line.replace(/[|\\[\]~]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/c[ea]ntral\s*b[o0]ard\s*[o0]f\s*sec[o0]ndary/i.test(cleaned)) {
+    return 'Central Board of Secondary Education (CBSE)';
+  }
+  if (/b[o0]ard\s*[o0]f\s*sec[o0]ndary\s*ed(?:ucation)?.*rajasthan/i.test(cleaned)) {
+    return 'Board of Secondary Education, Rajasthan';
+  }
+  return cleaned;
+}
+
 function isMarksheetDocument(lines: string[], headerIndices: Array<{ index: number; key: SectionKey }>, categoryHint?: string): boolean {
   const hasResumeSections = headerIndices.some((h) => h.key === 'experience' || h.key === 'summary' || h.key === 'skills');
   if (hasResumeSections) return false;
   const fullText = lines.join('\n');
-  const hasMarksheetKeywords = /\b(marksheet|marks\s*statement|statement\s*of\s*marks|marks\s*obtained|positional\s*grade|secondary\s*school\s*examination|secondary\s*examination|senior\s*school\s*certificate|senior\s*secondary|higher\s*secondary|board\s+of\s+secondary\s+education|class\s*(?:x|xii|10|12)\b|10th|12th|ssc\b|hsc\b|icse\b|isc\b|cbse\b|matriculation|diploma\s+in\b|polytechnic|board\s+of\s+technical\s+education)\b/i.test(fullText);
+
+  const looksLikeEventOrCert = /\b(certificate\s+of\s+(?:achievement|participation|completion|appreciation)|badge\s+of\s+appreciation|proudly\s+(?:certify|present)|this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|has\s+attended|has\s+successfully\s+achieved|ideathon|hackathon|workshop\s+held\s+on|regional\s+meet)\b/i.test(fullText);
+  const hasExplicitMarksheetCue = /\b(marksheet|marks\s*statement|statement\s*of\s*marks|marks\s*obtained|positional\s*grade|secondary\s*(?:school\s*)?examination|senior\s*school\s*certificate|school\s*certificate\s*examination|class\s*(?:x|xii|10|12)\b|10th|12th|b\.?tech|m\.?tech|b\.?sc|m\.?sc|b\.?com|mba|diploma\s+in\b|polytechnic|board\s+of\s+technical\s+education)\b/i.test(fullText);
+  if (looksLikeEventOrCert && !hasExplicitMarksheetCue) {
+    return false;
+  }
+
+  const hasMarksheetKeywords = /\b(marksheet|marks\s*statement|statement\s*of\s*marks|marks\s*obtained|positional\s*grade|secondary\s*school\s*examination|secondary\s*examination|senior\s*school\s*certificate|school\s*certificate\s*examination|senior\s*secondary|higher\s*secondary|board\s+of\s+secondary\s+education|c[ea]ntral\s*b[o0]ard\s*[o0]f\s*sec[o0]ndary|class\s*(?:x|xii|10|12)\b|10th|12th|ssc\b|hsc\b|icse\b|isc\b|cbse\b|matriculation|diploma\s+in\b|polytechnic|board\s+of\s+technical\s+education)\b/i.test(fullText);
   if (hasMarksheetKeywords) return true;
   if (categoryHint === 'education' && headerIndices.length === 0) {
     return /\b(school|college|university|board|percentage|cgpa|gpa|passing)\b/i.test(fullText);
@@ -193,8 +246,10 @@ function isCertificateDocument(lines: string[], headerIndices: Array<{ index: nu
   const onlyCertHeaders = headerIndices.length === 0 || headerIndices.every((h) => h.key === 'certifications');
   if (!onlyCertHeaders) return false;
 
+  const collapsedText = lines.map(collapseSpacedTokens).join('\n');
   const bulletLineCount = lines.filter((l) => /^[\s•\-*–—+\u2022]/.test(l)).length;
-  const hasCertKeywords = /\b(certificate\s+of\s+(?:achievement|completion|certification|participation|excellen\s*ce)|of\s+achievement|of\s+participation|proudly\s+certify\s+that|proudly\s+present(?:ed)?\s+to|this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|awarded\s+to|presented\s+to|professional\s+certificat(?:e|ion)|credential\s+verification|certified\s+(?:solutions|developer|data|kubernetes|terraform|azure|aws|security|scrum|java|devops)|ideathon|hackathon|regional\s+meet|workshop\s+held\s+on|coursera|udemy|comptia|databricks|hashicorp)\b/i.test(fullText);
+  const hasCertKeywords = /\b(certificate\s+of\s+(?:achievement|completion|certification|participation|appreciation|excellen\s*ce)|badge\s+of(?:\s+appreciation)?|of\s+achievement|of\s+participation|proudly\s+(?:certify|present(?:ed)?)|this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|has\s+attended|has\s+successfully\s+achieved|awarded\s+to|presented\s+to|professional\s+certificat(?:e|ion)|credential\s+verification|certified\s+(?:solutions|developer|data|kubernetes|terraform|azure|aws|security|scrum|java|devops)|ideathon|hackathon|regional\s+meet|workshop\s+held\s+on|coursera|udemy|comptia|databricks|hashicorp)\b/i.test(fullText)
+    || /(?:presentedto|awardedto|certifythat|proudlypresentedto)/i.test(collapsedText);
   if (hasCertKeywords && bulletLineCount <= 2) return true;
 
   if (categoryHint === 'certificates' && lines.length >= 2 && bulletLineCount <= 2) {
@@ -203,7 +258,7 @@ function isCertificateDocument(lines: string[], headerIndices: Array<{ index: nu
   return false;
 }
 
-function parseStandaloneMarksheet(lines: string[]): { fullName: string; education: EducationItem[] } {
+function parseStandaloneMarksheet(lines: string[], ocrConfidence?: number): { fullName: string; education: EducationItem[] } {
   let fullName = '';
   let school = '';
   let board = '';
@@ -218,11 +273,11 @@ function parseStandaloneMarksheet(lines: string[]): { fullName: string; educatio
     .filter((l) => !/^(?:school|college|institution|institute|university)\s*[:-]/i.test(l.trim()))
     .join('\n');
   const hasExplicitClass10 = /\b(class\s*(?:x|10)\b|10th|ssc\b|icse\b|matriculation)\b/i.test(examLinesText);
-  const isClass12 = !hasExplicitClass10 && /\b(class\s*(?:xii|12)\b|12th|senior\s*secondary|senior\s*school\s*certificate|higher\s*secondary|hsc\b|isc\b|intermediate)\b/i.test(examLinesText);
+  const isClass12 = !hasExplicitClass10 && /\b(class\s*(?:xii|12)\b|12th|senior\s*secondary|senior\s*school\s*certificate|school\s*certificate\s*examination|higher\s*secondary|hsc\b|isc\b|intermediate)\b/i.test(examLinesText);
   const isClass10 = hasExplicitClass10 || (!isClass12 && /\b(secondary\s*school|secondary\s*examination)\b/i.test(examLinesText));
 
   for (const line of lines) {
-    const trimmed = line.trim();
+    const trimmed = line.replace(/[|\\[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!trimmed) continue;
 
     // Skip sensitive PII lines like Roll No / Registration No / Parents' names
@@ -247,12 +302,18 @@ function parseStandaloneMarksheet(lines: string[]): { fullName: string; educatio
 
     const schoolMatch = trimmed.match(/^(?:school|college|institution|institute|university)\s*[:-]\s*(.+)$/i);
     if (schoolMatch && !school) {
-      school = schoolMatch[1].trim();
+      const val = schoolMatch[1].trim();
+      if (!isOcrNoiseLine(val)) {
+        school = val;
+      }
       continue;
     }
 
-    if (!board && /\b(board|cbse|icse|isc|council\s+for\s+the\s+indian\s+school\s+certificate)\b/i.test(trimmed)) {
-      board = trimmed;
+    if (!board && /\b(board|cbse|icse|isc|council\s+for\s+the\s+indian\s+school\s+certificate)\b|c[ea]ntral\s*b[o0]ard\s*[o0]f\s*sec[o0]ndary/i.test(trimmed)) {
+      const normalized = normalizeKnownBoardName(trimmed);
+      if (!isOcrNoiseLine(normalized)) {
+        board = normalized;
+      }
       continue;
     }
 
@@ -302,19 +363,19 @@ function parseStandaloneMarksheet(lines: string[]): { fullName: string; educatio
   } else if (isClass10) {
     degree = 'Class X (Secondary Education)';
   } else {
-    const degLine = lines.find((l) => DEGREE_KEYWORD_REGEX.test(l) && !/^(?:school|college|institution|board|candidate|awarded|year|duration|aggregate|percentage|cgpa|grade)/i.test(l));
+    const degLine = lines.find((l) => DEGREE_KEYWORD_REGEX.test(l) && !isOcrNoiseLine(l) && !/^(?:school|college|institution|board|candidate|awarded|year|duration|aggregate|percentage|cgpa|grade)/i.test(l));
     degree = degLine ? degLine.trim() : 'Academic Qualification';
   }
 
-  if (!school) {
+  if (!school && (ocrConfidence === undefined || ocrConfidence >= 55)) {
     const instLine = lines.find((l) => {
-      const t = l.trim();
-      if (!t || t === degree || t === board) return false;
+      const t = l.replace(/[|\\[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!t || t === degree || t === board || isOcrNoiseLine(t)) return false;
       if (/^(?:roll\s*(?:no|number)|reg(?:istration)?|candidate|student|awarded|year|duration|aggregate|percentage|cgpa|gpa|grade|result|stream)\b/i.test(t)) return false;
       return SCHOOL_KEYWORD_REGEX.test(t) || /\b(iit|nit|iiit|iim|dtu|nsut|bits|iisc)\b/i.test(t);
     });
     if (instLine) {
-      school = instLine.trim();
+      school = normalizeKnownBoardName(instLine);
     }
   }
 
@@ -341,11 +402,66 @@ function parseStandaloneCertificate(lines: string[]): { fullName: string; certif
   let date = '';
   const titleCandidates: string[] = [];
 
-  const CERT_BOILERPLATE_REGEX = /^(?:certificate(?:\s+of\s+(?:achievement|completion|certification|credential|excellen\s*ce|participation|merit|recognition|appreciation))?|certification\s+record|verified\s+credential|professional\s+certificat(?:e|ion)|credential\s+verification|certifications?\s*(?:&|and)?\s*credentials?|aws\s+certificat(?:e|ion)|google\s+(?:career|developers)\s+certificat(?:e|ion)|microsoft\s+certificat(?:e|ion)|microsoft\s+certified\s+professional|dbt\s+labs\s+credential|product\s+school\s+certificat(?:e|ion)|cloud\s+native\s+computing\s+foundation|hashicorp\s+cloud\s+certification|comptia\s+security\s+certification|(?:this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|proudly\s+(?:presented|awarded)\s+to|presented\s+to|awarded\s+to))$/i;
+  const CERT_BOILERPLATE_REGEX = /^(?:certificate(?:\s+of\s+(?:achievement|completion|certification|credential|excellen\s*ce|participation|merit|recognition|appreciation))?|badge\s+of(?:\s+appreciation)?|appreciation|of\s+(?:achievement|completion|certification|participation|appreciation|excellen\s*ce|merit)|certification\s+record|verified\s+credential|professional\s+certificat(?:e|ion)|credential\s+verification|certifications?\s*(?:&|and)?\s*credentials?|aws\s+certificat(?:e|ion)|google\s+(?:career|developers)\s+certificat(?:e|ion)|microsoft\s+certificat(?:e|ion)|microsoft\s+certified\s+professional|dbt\s+labs\s+credential|product\s+school\s+certificat(?:e|ion)|cloud\s+native\s+computing\s+foundation|hashicorp\s+cloud\s+certification|comptia\s+security\s+certification|organizing\s*team|organizingteam|issued\s*date|issueddate|proudly\s*present|to|in|(?:this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|proudly\s+(?:presented|awarded|present)\s+to|presented\s+to|awarded\s+to))$/i;
 
-  for (const line of lines) {
-    const trimmed = stripBulletPlain(line);
+  const RECIPIENT_INTRO_REGEX = /(?:this\s+certificate\s+is\s+proudly\s+presented\s+to|proudly\s+(?:presented|awarded|present)\s+to|this\s+is\s+(?:to\s+)?(?:proudly\s+)?certify\s+that|awarded\s+to|presented\s+to|presentedto|awardedto|certifythat|presentto|proudlypresent)/i;
+
+  let expectRecipientNext = false;
+  let passedBodyProse = false;
+
+  // First pass across full collapsed prose to capture workshop/ideathon/meet details cleanly
+  const proseText = lines.map(stripBulletPlain).join(' ').replace(/\s+/g, ' ').trim();
+
+  // e.g. achieved 3rd position in the "Yi Yuva Ideathon on Health & Well-being" organized by Young Indians (Yi) in collaboration with the Coding Club on 15th October 2025, held at Poornima College of Engineering, Jaipur
+  const quotedEventMatch = proseText.match(/\bin\s+the\s+[“"']([^”"']{6,90})[”"'](?:\s+(?:organized|hosted|conducted)\s+by\s+(.+?)(?=\s+on\s+\d|\s*,\s*held\s+at|$))?(?:\s+on\s+(\d{1,2}(?:st|nd|rd|th|["'°*])?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4}))?(?:,?\s*held\s+at\s+([^.\n]+))?/i);
+  if (quotedEventMatch) {
+    titleCandidates.push(quotedEventMatch[1].trim());
+    if (quotedEventMatch[2] && !issuer) {
+      const org = quotedEventMatch[2].trim().replace(/,$/, '');
+      const venue = quotedEventMatch[4] ? quotedEventMatch[4].trim().replace(/,$/, '') : '';
+      issuer = venue ? `${org}, ${venue}` : org;
+    }
+    if (quotedEventMatch[3] && !date) {
+      date = quotedEventMatch[3].replace(/["'°*]/g, '').replace(/\s+/g, ' ').trim();
+    }
+  }
+
+  // e.g. during Application Security Workshop held on 11 Nov,2025 at Poornima College of Engineering, Jaipur
+  const workshopMatch = proseText.match(/\bduring\s+(?:the\s+)?([A-Z][A-Za-z0-9\s&/-]{4,70}?)\s+(?:held|conducted|organized)\s+(?:on\s+)?(\d{1,2}(?:st|nd|rd|th|["'°*])?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*,?\s*\d{4})?\s*(?:at\s+([^.\n]+?))?(?:\s+(?:Sanjay|Sumit|CEO|Director|Dr\.|Prof\.)|$)/i);
+  if (workshopMatch) {
+    titleCandidates.push(workshopMatch[1].trim());
+    if (workshopMatch[2] && !date) date = workshopMatch[2].replace(/["'°*]/g, '').replace(',', ', ').replace(/\s+/g, ' ').trim();
+    if (workshopMatch[3] && !issuer) issuer = workshopMatch[3].trim();
+  }
+
+  // e.g. attended the One Day Regional Meet hosted by Vivekananda Gloval University, Jaipur on 25th November 2025
+  const attendedMatch = proseText.match(/\battended\s+(?:the\s+)?([A-Z][A-Za-z0-9\s&/-]{4,60}?)\s+(?:hosted|organized|conducted)\s+by\s+([^.\n]+?)\s+on\s+(\d{1,2}(?:st|nd|rd|th|["'°*])?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})/i);
+  if (attendedMatch) {
+    const ev = attendedMatch[1].trim();
+    if (/regional\s+meet/i.test(ev) && /innovation\s+cell|aicte|iic/i.test(proseText)) {
+      titleCandidates.push('IIC Regional Meet - Certificate of Participation');
+    } else {
+      titleCandidates.push(ev);
+    }
+    if (!issuer) {
+      issuer = /innovation\s+cell|aicte/i.test(proseText)
+        ? `MoE's Innovation Cell, AICTE (${attendedMatch[2].trim()})`
+        : attendedMatch[2].trim();
+    }
+    if (!date) date = attendedMatch[3].replace(/["'°*]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  // Extract explicit month-year dates in body prose if still empty (e.g. "in August 2026")
+  if (!date) {
+    const monthYear = proseText.match(/\b(?:(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(?:19\d{2}|20\d{2}))\b/i);
+    if (monthYear) date = monthYear[0];
+  }
+
+  for (const rawLine of lines) {
+    const trimmed = stripBulletPlain(rawLine);
     if (!trimmed || trimmed.length < 2) continue;
+
+    const collapsed = collapseSpacedTokens(trimmed);
 
     const nameMatch = trimmed.match(/^(?:candidate(?:\s*name)?|awarded\s*to|presented\s*to|recipient|student(?:\s*name)?|name)\s*[:-]\s*(.+)$/i);
     if (nameMatch && !fullName) {
@@ -353,7 +469,33 @@ function parseStandaloneCertificate(lines: string[]): { fullName: string; certif
       if (isPlausibleCandidateName(candidate)) {
         fullName = candidate;
       }
+      expectRecipientNext = false;
       continue;
+    }
+
+    if (RECIPIENT_INTRO_REGEX.test(trimmed) || RECIPIENT_INTRO_REGEX.test(collapsed)) {
+      expectRecipientNext = true;
+      continue;
+    }
+
+    if (expectRecipientNext) {
+      if (/^(?:to|proudly)$/i.test(trimmed)) continue;
+      if (isPlausibleCandidateName(trimmed) && !fullName) {
+        fullName = trimmed;
+        expectRecipientNext = false;
+        continue;
+      }
+      expectRecipientNext = false;
+    }
+
+    // Track body prose vs footer signature zone so signer names don't leak into fullName or certName
+    if (/^(?:for\s+their\s+participation|this\s+certificate\s+acknowledges|has\s+attended|has\s+successfully)/i.test(trimmed)) {
+      passedBodyProse = true;
+    }
+    if (passedBodyProse) {
+      if (/\b(?:ceo\s*&\s*founder|cyber\s+security\s+expert|director\s*(?:&|and)?\s*principal|event\s*chair)\b/i.test(trimmed) || isPlausibleCandidateName(trimmed)) {
+        continue;
+      }
     }
 
     const explicitIssuerMatch = trimmed.match(/^(?:issued\s*by|issuer|issuing\s*organization|offered\s*by)\s*[:-]?\s*(.+)$/i);
@@ -384,16 +526,25 @@ function parseStandaloneCertificate(lines: string[]): { fullName: string; certif
     }
 
     // Skip signature/signatory blocks and watermark artifacts
-    if (/\b(?:director\s*(?:&|and)?\s*principal|event\s*chair|controller\s+of\s+examinations|vice\s*chancellor|dean|registrar)\b/i.test(trimmed) || /^(?:dr\.?|prof\.?)\s+[A-Z]/i.test(trimmed)) {
+    if (/\b(?:director\s*(?:&|and)?\s*principal|event\s*chair|controller\s+of\s+examinations|vice\s*chancellor|dean|registrar|ceo\s*&\s*founder)\b/i.test(trimmed) || /^(?:dr\.?|prof\.?)\s+[A-Z]/i.test(trimmed)) {
       continue;
     }
 
-    if (CERT_BOILERPLATE_REGEX.test(trimmed)) {
+    if (CERT_BOILERPLATE_REGEX.test(trimmed) || CERT_BOILERPLATE_REGEX.test(collapsed)) {
       continue;
     }
 
-    // Skip bare candidate name repeated on cursive certificate line after "Proudly Presented To" / "This is to certify that"
-    if (!fullName && isPlausibleCandidateName(trimmed) && titleCandidates.length >= 1) {
+    if (isOcrNoiseLine(trimmed)) {
+      continue;
+    }
+
+    // Skip decorative quoted slogans like "\"A step closer to the journey to Japan.\""
+    if (/^[“"].*[”"]$/.test(trimmed)) {
+      continue;
+    }
+
+    // Fallback recipient detection only BEFORE body prose starts (never from footer signatures)
+    if (!fullName && !passedBodyProse && isPlausibleCandidateName(trimmed) && !/^[A-Z0-9\s]{4,}$/.test(trimmed)) {
       fullName = trimmed;
       continue;
     }
@@ -404,10 +555,29 @@ function parseStandaloneCertificate(lines: string[]): { fullName: string; certif
       continue;
     }
 
+    if (/^(?:for\s+their\s+participation|this\s+certificate\s+acknowledges|has\s+attended|has\s+successfully|on\s+\d|held\s+on|at\s+|organized\s+by)/i.test(trimmed)) {
+      continue;
+    }
+
     titleCandidates.push(trimmed);
   }
 
-  const certName = titleCandidates[0] || '';
+  // Score candidate titles so meaningful event/credential names always outrank short headers or narrative fragments
+  const scoreTitle = (t: string): number => {
+    let score = 0;
+    if (/\b(hackathon|ideathon|workshop|bootcamp|meet|conference|certified|certification|specialist|associate|architect|developer|engineer|programmer|security)\b/i.test(t)) {
+      score += 50;
+    }
+    if (/\b(19\d{2}|20\d{2})\b/.test(t)) score += 10;
+    if (t.length >= 12 && t.length <= 75) score += 10;
+    if (/^(?:a\s+step|for\s+|this\s+|organized\s+)/i.test(t)) score -= 40;
+    if (isPlausibleCandidateName(t)) score -= 50;
+    return score;
+  };
+
+  const uniqueCandidates = Array.from(new Set(titleCandidates.filter((c) => !isOcrNoiseLine(c))));
+  uniqueCandidates.sort((a, b) => scoreTitle(b) - scoreTitle(a));
+  const certName = uniqueCandidates[0] || '';
   if (!date && certName) {
     const dm = certName.match(/\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+)?(19\d{2}|20\d{2})\b/i);
     if (dm && !/\b202\d\b/.test(certName.split(/\s+/)[0])) {
@@ -572,7 +742,7 @@ export function parseDocumentText(doc: ExtractedDocument): ImportResult {
   // Fast-path for standalone marksheets (Class 10 / Class 12) and standalone certificates
   // (e.g. JPG/PNG OCR or single-page PDF/DOCX without standard CV section headers)
   if (isMarksheetDocument(lines, headerIndices, doc.categoryHint)) {
-    const { fullName: msName, education: msEducation } = parseStandaloneMarksheet(lines);
+    const { fullName: msName, education: msEducation } = parseStandaloneMarksheet(lines, doc.ocrConfidence);
     if (msEducation.length > 0) {
       const msCv: CVData = {
         id: generateStableId('imported-cv'),

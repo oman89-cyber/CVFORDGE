@@ -421,3 +421,78 @@ test('consolidator ignores fragment AI summary starting with "And verified crede
   assert.ok(!nonResumeMerged.cvData.summary.includes('>And verified credentials'));
 });
 
+test('spaced-letter certificate PDFs, Badge of Appreciation workshops, and noisy OCR certificates never leak serial IDs or Academic Qualification into education', async () => {
+  const farAway = parseDocumentText({
+    rawText: [
+      'F A 2 6 - U G 5 7 4 B Z 9 - 0 4',
+      '2 0 2 6',
+      'FAR AWAY',
+      'T H I S C E R T I F I C A T E I S P R O U D L Y P R E S E N T E D T O',
+      'Oman',
+      'for their participation as a Round 2 contestant representing team zombie',
+      'FAR AWAY 2026 – International Hackathon',
+      '"A step closer to the journey to Japan."',
+      'O R G A N I Z I N G T E A M',
+      'August 2026',
+    ].join('\n'),
+    format: 'pdf',
+    fileName: 'FAR_AWAY_2026_-_Certificate_-_Oman.pdf',
+    fileSize: 4096,
+    extractionMethod: 'pdf-text',
+    categoryHint: 'education',
+  });
+  assert.equal(farAway.documentKind, 'certificate');
+  assert.equal(farAway.cvData?.personal.fullName, 'Oman');
+  assert.equal(farAway.cvData?.education.length, 0);
+  assert.equal(farAway.cvData?.certifications[0].name, 'FAR AWAY 2026 – International Hackathon');
+
+  const workshopCert = parseDocumentText({
+    rawText: [
+      'CERTIFICATE',
+      'Badge of',
+      'Appreciation',
+      'OF PARTICIPATION',
+      'Proudly Present',
+      'To',
+      'Oman',
+      'This certificate acknowledges active participation and completion of hands-on',
+      'practical session during Application Security Workshop held on',
+      '11 Nov,2025 at Poornima College of Engineering, Jaipur',
+      'Sanjay Gupta',
+      'CEO & Founder',
+    ].join('\n'),
+    format: 'pdf',
+    fileName: 'oman_skill_horizon.pdf',
+    fileSize: 4096,
+    extractionMethod: 'pdf-text',
+    categoryHint: 'education',
+  });
+  assert.equal(workshopCert.documentKind, 'certificate');
+  assert.equal(workshopCert.cvData?.personal.fullName, 'Oman');
+  assert.equal(workshopCert.cvData?.certifications[0].name, 'Application Security Workshop');
+  assert.equal(workshopCert.cvData?.certifications[0].issuer, 'Poornima College of Engineering, Jaipur');
+
+  const noisyIdeathon = parseDocumentText({
+    rawText: [
+      'iF A 7d',
+      '| Seas ;',
+      'POORNIMA COLLEGE OF ENGINEERING',
+      'OF ACHIEVEMENT',
+      'THIS IS TO PROUDLY CERTIFY THAT',
+      'Oman',
+      'has successfully achieved 3rd position in the “Yi Yuva Ideathon on Health & Well-being” organized by Young Indians (Yi) in collaboration with the Coding Club on 15" October 2025, held at Poornima College of Engineering, Jaipur.',
+    ].join('\n'),
+    format: 'jpeg',
+    fileName: 'yi_ideathon.jpg',
+    fileSize: 4096,
+    extractionMethod: 'ocr-image',
+    ocrConfidence: 67,
+    categoryHint: 'education',
+  });
+  assert.equal(noisyIdeathon.documentKind, 'certificate');
+  assert.equal(noisyIdeathon.cvData?.education.length, 0);
+  assert.equal(noisyIdeathon.cvData?.certifications[0].name, 'Yi Yuva Ideathon on Health & Well-being');
+  assert.ok(noisyIdeathon.cvData?.certifications[0].issuer.includes('Young Indians (Yi)'));
+});
+
+

@@ -54,6 +54,8 @@ const GROUNDED_SKILL_TERMS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\bprometheus\b/i, label: 'Prometheus' },
   { pattern: /\bredis\b/i, label: 'Redis' },
   { pattern: /\bgo(?:lang)?\b/i, label: 'Go' },
+  { pattern: /\bapplication\s+security\b/i, label: 'Application Security' },
+  { pattern: /\bcyber\s*security\b/i, label: 'Cybersecurity' },
 ];
 
 /**

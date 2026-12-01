@@ -16,6 +16,7 @@
     "test:import": "node --experimental-strip-types --loader ./scripts/ts-loader.mjs scripts/test-import-fidelity.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tiptap/extension-color": "^3.32.0",
     "@tiptap/extension-font-family": "^3.32.0",
